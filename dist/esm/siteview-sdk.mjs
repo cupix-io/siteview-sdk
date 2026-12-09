@@ -49,6 +49,7 @@ var OPERATION_TYPE = {
   CHANGE_ACTIVE_VIEW: 'CHANGE_ACTIVE_VIEW',
   CHANGE_PANO_VISIBILITY_MODE: 'CHANGE_PANO_VISIBILITY_MODE',
   SET_PANO_RENDERING_MODE: 'SET_PANO_RENDERING_MODE',
+  SET_MARKER_VISUAL_TYPE: 'SET_MARKER_VISUAL_TYPE',
   // Camera
   GET_CAMERA_PARAMETERS: 'GET_CAMERA_PARAMETERS',
   SET_CAMERA_ROTATE: 'SET_CAMERA_ROTATE',
@@ -74,9 +75,20 @@ var OPERATION_TYPE = {
   LOAD_ANNOTATION_GROUP: 'LOAD_ANNOTATION_GROUP',
   UNLOAD_ANNOTATIONS: 'UNLOAD_ANNOTATIONS',
   SET_ANNOTATION_USER_COLOR: 'SET_ANNOTATION_USER_COLOR',
+  SET_ANNOTATION_STAND_VISIBLE: 'SET_ANNOTATION_STAND_VISIBLE',
   START_ANNOTATION_RELOCATION: 'START_ANNOTATION_RELOCATION',
   COMPLETE_ANNOTATION_RELOCATION: 'COMPLETE_ANNOTATION_RELOCATION',
   CANCEL_ANNOTATION_RELOCATION: 'CANCEL_ANNOTATION_RELOCATION',
+  // Form Status / Asset Instance
+  LOAD_FORM_STATUSES: 'LOAD_FORM_STATUSES',
+  IMPORT_FORM_STATUSES: 'IMPORT_FORM_STATUSES',
+  CLEAR_FORM_STATUSES: 'CLEAR_FORM_STATUSES',
+  SET_ASSET_INSTANCES: 'SET_ASSET_INSTANCES',
+  CLEAR_ASSET_INSTANCES: 'CLEAR_ASSET_INSTANCES',
+  UPSERT_ASSET_INSTANCES: 'UPSERT_ASSET_INSTANCES',
+  DELETE_ASSET_INSTANCES: 'DELETE_ASSET_INSTANCES',
+  SET_ACTIVE_ASSET_INSTANCE: 'SET_ACTIVE_ASSET_INSTANCE',
+  RESET_ACTIVE_ASSET_INSTANCE: 'RESET_ACTIVE_ASSET_INSTANCE',
   // Omninote
   LOAD_OMNINOTES: 'LOAD_OMNINOTES',
   LOOK_AT_OMNINOTE: 'LOOK_AT_OMNINOTE',
@@ -653,6 +665,21 @@ SiteViewSDK.setAnnotationUserColor = function (annotationId, colors) {
 };
 
 /**
+ * Shows or hides the stand (the line from an annotation icon down to its anchor point) of all annotations
+ * in the pano view. Display only: annotation data and icon positions do not change.
+ * The value is kept for the viewer session and is not saved, so call it each time the viewer is opened.
+ * @param {boolean} visible - false hides the stands; the default is true
+ */
+SiteViewSDK.setAnnotationStandVisible = function (visible) {
+  return SiteViewSDK.sendToCupix({
+    operationType: OPERATION_TYPE.SET_ANNOTATION_STAND_VISIBLE,
+    operationArgs: {
+      visible: visible
+    }
+  });
+};
+
+/**
  * Starts annotation relocation mode (pano mode only).
  * The user picks a new position in the viewer; a completed pick broadcasts
  * an ANNOTATION_RELOCATION_POSITION_PICKED event and ends the pick cursor.
@@ -686,6 +713,107 @@ SiteViewSDK.completeAnnotationRelocation = function (updateViewpoint) {
 SiteViewSDK.cancelAnnotationRelocation = function () {
   return SiteViewSDK.sendToCupix({
     operationType: OPERATION_TYPE.CANCEL_ANNOTATION_RELOCATION
+  });
+};
+
+// ── Form Status / Asset Instance ──
+
+/** Loads form statuses from the Headless SiteView backend. */
+SiteViewSDK.loadFormStatuses = function () {
+  return SiteViewSDK.sendToCupix({
+    operationType: OPERATION_TYPE.LOAD_FORM_STATUSES
+  });
+};
+
+/** @param {Object[]} formStatuses - V5 form status objects supplied by the host application */
+SiteViewSDK.importFormStatuses = function (formStatuses) {
+  return SiteViewSDK.sendToCupix({
+    operationType: OPERATION_TYPE.IMPORT_FORM_STATUSES,
+    operationArgs: {
+      form_statuses: formStatuses
+    }
+  });
+};
+
+/** Clears all imported or backend-loaded form statuses. */
+SiteViewSDK.clearFormStatuses = function () {
+  return SiteViewSDK.sendToCupix({
+    operationType: OPERATION_TYPE.CLEAR_FORM_STATUSES
+  });
+};
+
+/** @param {number} levelId @param {Object[]} assetInstances - Replaces the asset instances for one level */
+SiteViewSDK.setAssetInstances = function (levelId, assetInstances) {
+  return SiteViewSDK.sendToCupix({
+    operationType: OPERATION_TYPE.SET_ASSET_INSTANCES,
+    operationArgs: {
+      level_id: levelId,
+      asset_instances: assetInstances
+    }
+  });
+};
+
+/** @param {{levelIds?: number[], all?: boolean}} options - Specify levelIds or all: true */
+SiteViewSDK.clearAssetInstances = function (options) {
+  var args = {};
+  if (options && options.levelIds !== undefined) args.level_ids = options.levelIds;
+  if (options && options.all !== undefined) args.all = options.all;
+  return SiteViewSDK.sendToCupix({
+    operationType: OPERATION_TYPE.CLEAR_ASSET_INSTANCES,
+    operationArgs: args
+  });
+};
+
+/** @param {Object[]} assetInstances - Adds new instances and updates existing instances by ID */
+SiteViewSDK.upsertAssetInstances = function (assetInstances) {
+  return SiteViewSDK.sendToCupix({
+    operationType: OPERATION_TYPE.UPSERT_ASSET_INSTANCES,
+    operationArgs: {
+      asset_instances: assetInstances
+    }
+  });
+};
+
+/** @param {number[]} assetInstanceIds */
+SiteViewSDK.deleteAssetInstances = function (assetInstanceIds) {
+  return SiteViewSDK.sendToCupix({
+    operationType: OPERATION_TYPE.DELETE_ASSET_INSTANCES,
+    operationArgs: {
+      asset_instance_ids: assetInstanceIds
+    }
+  });
+};
+
+/** @param {number} assetInstanceId */
+SiteViewSDK.setActiveAssetInstance = function (assetInstanceId) {
+  return SiteViewSDK.sendToCupix({
+    operationType: OPERATION_TYPE.SET_ACTIVE_ASSET_INSTANCE,
+    operationArgs: {
+      assetInstanceId: assetInstanceId
+    }
+  });
+};
+
+/** Clears the currently active asset instance selection. */
+SiteViewSDK.resetActiveAssetInstance = function () {
+  return SiteViewSDK.sendToCupix({
+    operationType: OPERATION_TYPE.RESET_ACTIVE_ASSET_INSTANCE
+  });
+};
+
+/**
+ * Selects the marker pin source for annotations or asset instances.
+ * This updates marker state only; renderer support depends on the SiteView version.
+ * @param {'annotation'|'asset_instance'} target
+ * @param {'template'|'status'} type
+ */
+SiteViewSDK.setMarkerVisualType = function (target, type) {
+  return SiteViewSDK.sendToCupix({
+    operationType: OPERATION_TYPE.SET_MARKER_VISUAL_TYPE,
+    operationArgs: {
+      target: target,
+      type: type
+    }
   });
 };
 

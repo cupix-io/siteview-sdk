@@ -470,6 +470,11 @@
           <div class="btn-group">
             <button onclick="Playground.setAnnotationUserColorPrompt()" title="SiteViewSDK.setAnnotationUserColor">Set...</button>
           </div>
+          <div class="sub-label">Stand</div>
+          <div class="btn-group">
+            <button class="btn-option" onclick="Playground.setAnnotationStandVisible(true)" title="SiteViewSDK.setAnnotationStandVisible">show</button>
+            <button class="btn-option" onclick="Playground.setAnnotationStandVisible(false)" title="SiteViewSDK.setAnnotationStandVisible">hide</button>
+          </div>
           <div class="sub-label">Relocation</div>
           <div class="btn-group">
             <button onclick="Playground.startAnnotationRelocationPrompt()" title="SiteViewSDK.startAnnotationRelocation">Start...</button>
@@ -481,6 +486,44 @@
             <button class="btn-option" onclick="Playground.setAnnotationGroupAllVisibility(true)" title="SiteViewSDK.setAnnotationGroupAllVisibility(true)">Show All</button>
             <button class="btn-option" onclick="Playground.setAnnotationGroupAllVisibility(false)" title="SiteViewSDK.setAnnotationGroupAllVisibility(false)">Hide All</button>
             <button onclick="Playground.setAnnotationGroupVisibilityPrompt()" title="SiteViewSDK.setAnnotationGroupVisibility">Group...</button>
+          </div>
+          <div class="sub-label">Marker Visual</div>
+          <div class="btn-group">
+            <button onclick="Playground.setMarkerVisualType('annotation', 'template')" title="SiteViewSDK.setMarkerVisualType">Template</button>
+            <button onclick="Playground.setMarkerVisualType('annotation', 'status')" title="SiteViewSDK.setMarkerVisualType">Status</button>
+          </div>
+        </details>
+        <details class="section command-section">
+          <summary>Form Status</summary>
+          <div class="btn-group">
+            <button onclick="Playground.loadFormStatuses()" title="SiteViewSDK.loadFormStatuses">Backend Load</button>
+            <button onclick="Playground.importFormStatusesPrompt()" title="SiteViewSDK.importFormStatuses">Import...</button>
+            <button onclick="Playground.clearFormStatuses()" title="SiteViewSDK.clearFormStatuses">Clear</button>
+          </div>
+        </details>
+        <details class="section command-section">
+          <summary>Asset Instance</summary>
+          <div class="sub-label">Data</div>
+          <div class="btn-group">
+            <button onclick="Playground.setAssetInstancesPrompt()" title="SiteViewSDK.setAssetInstances">Set Level...</button>
+            <button onclick="Playground.upsertAssetInstancesPrompt()" title="SiteViewSDK.upsertAssetInstances">Upsert...</button>
+            <button onclick="Playground.deleteAssetInstancesPrompt()" title="SiteViewSDK.deleteAssetInstances">Delete...</button>
+            <button onclick="Playground.clearAssetInstancesPrompt()" title="SiteViewSDK.clearAssetInstances">Clear...</button>
+          </div>
+          <div class="sub-label">Focus</div>
+          <div class="btn-group">
+            <button onclick="Playground.setActiveAssetInstancePrompt()" title="SiteViewSDK.setActiveAssetInstance">Activate...</button>
+            <button onclick="Playground.resetActiveAssetInstance()" title="SiteViewSDK.resetActiveAssetInstance">Reset</button>
+          </div>
+          <div class="sub-label">Status / WorkArea Filter</div>
+          <div class="btn-group">
+            <button onclick="Playground.setAssetFilterPrompt()" title="SiteViewSDK.setFilter">Apply...</button>
+            <button onclick="Playground.clearAssetFilter()" title="SiteViewSDK.setFilter">Clear</button>
+          </div>
+          <div class="sub-label">Marker Visual</div>
+          <div class="btn-group">
+            <button onclick="Playground.setMarkerVisualType('asset_instance', 'template')" title="SiteViewSDK.setMarkerVisualType">Template</button>
+            <button onclick="Playground.setMarkerVisualType('asset_instance', 'status')" title="SiteViewSDK.setMarkerVisualType">Status</button>
           </div>
         </details>
         <details class="section command-section">

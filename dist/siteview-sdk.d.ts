@@ -33,6 +33,48 @@ export interface BimEntry {
   model?: number;
 }
 
+export type FormStatusGroup = 'todo' | 'in_progress' | 'done';
+
+export type MarkerVisualTarget = 'annotation' | 'asset_instance';
+
+export type MarkerVisualType = 'template' | 'status';
+
+export interface FormStatusFilter {
+  status_groups?: FormStatusGroup[];
+}
+
+export interface AssetInstanceFilter {
+  workarea_ids?: number[];
+}
+
+export interface V5FormStatus {
+  id: number;
+  name?: string;
+  status_group?: FormStatusGroup;
+  [key: string]: unknown;
+}
+
+export interface V5AssetInstance {
+  id: number;
+  name?: string;
+  level?: { id?: number; [key: string]: unknown };
+  form_status?: { id?: number; [key: string]: unknown };
+  workarea?: { ids?: number[]; [key: string]: unknown };
+  [key: string]: unknown;
+}
+
+export interface SiteViewFilter {
+  mode?: 'replace' | 'merge';
+  form_status?: FormStatusFilter;
+  asset_instance?: AssetInstanceFilter;
+  [key: string]: unknown;
+}
+
+export interface ClearAssetInstancesOptions {
+  levelIds?: number[];
+  all?: boolean;
+}
+
 export declare const OPERATION_TYPE: {
   // System
   readonly AUTHENTICATE: 'AUTHENTICATE';
@@ -52,6 +94,7 @@ export declare const OPERATION_TYPE: {
   readonly CHANGE_ACTIVE_VIEW: 'CHANGE_ACTIVE_VIEW';
   readonly CHANGE_PANO_VISIBILITY_MODE: 'CHANGE_PANO_VISIBILITY_MODE';
   readonly SET_PANO_RENDERING_MODE: 'SET_PANO_RENDERING_MODE';
+  readonly SET_MARKER_VISUAL_TYPE: 'SET_MARKER_VISUAL_TYPE';
 
   // Camera
   readonly GET_CAMERA_PARAMETERS: 'GET_CAMERA_PARAMETERS';
@@ -80,9 +123,21 @@ export declare const OPERATION_TYPE: {
   readonly LOAD_ANNOTATION_GROUP: 'LOAD_ANNOTATION_GROUP';
   readonly UNLOAD_ANNOTATIONS: 'UNLOAD_ANNOTATIONS';
   readonly SET_ANNOTATION_USER_COLOR: 'SET_ANNOTATION_USER_COLOR';
+  readonly SET_ANNOTATION_STAND_VISIBLE: 'SET_ANNOTATION_STAND_VISIBLE';
   readonly START_ANNOTATION_RELOCATION: 'START_ANNOTATION_RELOCATION';
   readonly COMPLETE_ANNOTATION_RELOCATION: 'COMPLETE_ANNOTATION_RELOCATION';
   readonly CANCEL_ANNOTATION_RELOCATION: 'CANCEL_ANNOTATION_RELOCATION';
+
+  // Form Status / Asset Instance
+  readonly LOAD_FORM_STATUSES: 'LOAD_FORM_STATUSES';
+  readonly IMPORT_FORM_STATUSES: 'IMPORT_FORM_STATUSES';
+  readonly CLEAR_FORM_STATUSES: 'CLEAR_FORM_STATUSES';
+  readonly SET_ASSET_INSTANCES: 'SET_ASSET_INSTANCES';
+  readonly CLEAR_ASSET_INSTANCES: 'CLEAR_ASSET_INSTANCES';
+  readonly UPSERT_ASSET_INSTANCES: 'UPSERT_ASSET_INSTANCES';
+  readonly DELETE_ASSET_INSTANCES: 'DELETE_ASSET_INSTANCES';
+  readonly SET_ACTIVE_ASSET_INSTANCE: 'SET_ACTIVE_ASSET_INSTANCE';
+  readonly RESET_ACTIVE_ASSET_INSTANCE: 'RESET_ACTIVE_ASSET_INSTANCE';
 
   // Omninote
   readonly LOAD_OMNINOTES: 'LOAD_OMNINOTES';
@@ -150,7 +205,7 @@ interface SiteViewSDK {
   addAnnotationForm(formTemplateId: number, annotationGroupId: number, name: string, values: Record<string, unknown>): Promise<ErrorType>;
   setActiveAnnotation(annotationId: number): Promise<ErrorType>;
   resetActiveAnnotation(): Promise<ErrorType>;
-  setFilter(filterArgs: Record<string, unknown>): Promise<ErrorType>;
+  setFilter(filterArgs: SiteViewFilter): Promise<ErrorType>;
   setAnnotationGroupAllVisibility(visible: boolean): Promise<ErrorType>;
   setAnnotationGroupVisibility(annotationGroupIds: number[], visible: boolean, showThisOnly?: boolean): Promise<ErrorType>;
   loadAnnotation(annotationId: number): Promise<ErrorType>;
@@ -158,9 +213,22 @@ interface SiteViewSDK {
   loadAnnotationGroup(annotationGroupIds: number[]): Promise<ErrorType>;
   unloadAnnotations(annotationIds: number[]): Promise<ErrorType>;
   setAnnotationUserColor(annotationId: number, colors: { foregroundColor?: string | null; backgroundColor?: string | null }): Promise<ErrorType>;
+  setAnnotationStandVisible(visible: boolean): Promise<ErrorType>;
   startAnnotationRelocation(annotationId?: number): Promise<ErrorType>;
   completeAnnotationRelocation(updateViewpoint?: boolean): Promise<ErrorType>;
   cancelAnnotationRelocation(): Promise<ErrorType>;
+
+  // Form Status / Asset Instance
+  loadFormStatuses(): Promise<ErrorType>;
+  importFormStatuses(formStatuses: V5FormStatus[]): Promise<ErrorType>;
+  clearFormStatuses(): Promise<ErrorType>;
+  setAssetInstances(levelId: number, assetInstances: V5AssetInstance[]): Promise<ErrorType>;
+  clearAssetInstances(options: ClearAssetInstancesOptions): Promise<ErrorType>;
+  upsertAssetInstances(assetInstances: V5AssetInstance[]): Promise<ErrorType>;
+  deleteAssetInstances(assetInstanceIds: number[]): Promise<ErrorType>;
+  setActiveAssetInstance(assetInstanceId: number): Promise<ErrorType>;
+  resetActiveAssetInstance(): Promise<ErrorType>;
+  setMarkerVisualType(target: MarkerVisualTarget, type: MarkerVisualType): Promise<ErrorType>;
 
   // Omninote
   loadOmninotes(omninoteKeys: string[]): Promise<ErrorType>;
