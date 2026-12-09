@@ -281,7 +281,7 @@ function openDialog(dialog, collectFn) {
     dialog.addEventListener('close', onClose);
 
     dialog.showModal();
-    const first = dialog.querySelector('input');
+    const first = dialog.querySelector('input, textarea');
     if (first) {
       first.focus();
       first.select();
@@ -322,6 +322,42 @@ function showPromptMultiple(fields) {
     });
     return result;
   });
+}
+
+function showJsonPrompt(label, defaultValue) {
+  const html = `
+    <div style="${labelStyle}">${label}</div>
+    <textarea class="prompt-value" rows="14" style="${inputStyle};min-width:520px;resize:vertical;"></textarea>
+  `;
+  const dialog = createDialog(html);
+  dialog.querySelector('.prompt-value').value = defaultValue || '';
+  return openDialog(dialog, function (d) {
+    return d.querySelector('.prompt-value').value;
+  });
+}
+
+async function promptJsonArray(operationType, storageKey, label, defaultValue) {
+  const stored = sessionStorage.getItem(storageKey);
+  const value = await showJsonPrompt(label, stored || defaultValue);
+  if (value == null) throw new Error('cancelled');
+  try {
+    const parsed = JSON.parse(value);
+    if (!Array.isArray(parsed)) throw new Error('JSON value must be an array');
+    sessionStorage.setItem(storageKey, value);
+    return parsed;
+  } catch (error) {
+    setOutputErrorMessage(operationType, error.message, { input: value });
+    throw error;
+  }
+}
+
+function parseNumberList(value) {
+  if (!value.trim()) return [];
+  const ids = value.split(',').map(function (item) {
+    return Number(item.trim());
+  });
+  if (ids.some(isNaN)) throw new Error('IDs must be comma-separated numbers');
+  return ids;
 }
 
 Playground.promptString = async function (operationType, valueName, defaultValue) {
@@ -697,6 +733,12 @@ Playground.setAnnotationUserColorPrompt = async function () {
   });
 };
 
+Playground.setAnnotationStandVisible = function (visible) {
+  callSDK('SET_ANNOTATION_STAND_VISIBLE', { visible: visible }, function () {
+    SiteViewSDK.setAnnotationStandVisible(visible);
+  });
+};
+
 Playground.startAnnotationRelocationPrompt = async function () {
   const str = await showPrompt('Annotation ID (empty = active annotation)', sessionStorage.getItem('relocationAnnotationId') || '');
   if (str == null) return;
@@ -724,6 +766,164 @@ Playground.completeAnnotationRelocation = function () {
 Playground.cancelAnnotationRelocation = function () {
   callSDK('CANCEL_ANNOTATION_RELOCATION', {}, function () {
     SiteViewSDK.cancelAnnotationRelocation();
+  });
+};
+
+// ── Form Status / Asset Instance ──
+
+const sampleFormStatuses = JSON.stringify(
+  [
+    { id: 1, name: 'Open', status_group: 'todo' },
+    { id: 2, name: 'In Progress', status_group: 'in_progress' },
+    { id: 3, name: 'Done', status_group: 'done' }
+  ],
+  null,
+  2
+);
+
+const sampleAssetInstances = JSON.stringify(
+  [
+    {
+      id: 1001,
+      name: 'Sample Pump',
+      level: { id: 10 },
+      form_status: { id: 1 },
+      workarea: { ids: [101, 102] }
+    }
+  ],
+  null,
+  2
+);
+
+Playground.loadFormStatuses = function () {
+  callSDK('LOAD_FORM_STATUSES', {}, function () {
+    SiteViewSDK.loadFormStatuses();
+  });
+};
+
+Playground.importFormStatusesPrompt = async function () {
+  try {
+    const statuses = await promptJsonArray('IMPORT_FORM_STATUSES', 'sampleFormStatuses', 'V5 Form Status array', sampleFormStatuses);
+    callSDK('IMPORT_FORM_STATUSES', { form_statuses: statuses }, function () {
+      SiteViewSDK.importFormStatuses(statuses);
+    });
+  } catch (error) {
+    if (error.message !== 'cancelled') console.warn(error);
+  }
+};
+
+Playground.clearFormStatuses = function () {
+  callSDK('CLEAR_FORM_STATUSES', {}, function () {
+    SiteViewSDK.clearFormStatuses();
+  });
+};
+
+Playground.setAssetInstancesPrompt = async function () {
+  try {
+    const levelId = await Playground.promptNumber('SET_ASSET_INSTANCES', 'asset level id', '10');
+    const assets = await promptJsonArray('SET_ASSET_INSTANCES', 'sampleAssetInstances', 'V5 Asset Instance array', sampleAssetInstances);
+    callSDK('SET_ASSET_INSTANCES', { level_id: levelId, asset_instances: assets }, function () {
+      SiteViewSDK.setAssetInstances(levelId, assets);
+    });
+  } catch (error) {
+    if (error.message !== 'cancelled') console.warn(error);
+  }
+};
+
+Playground.upsertAssetInstancesPrompt = async function () {
+  try {
+    const assets = await promptJsonArray('UPSERT_ASSET_INSTANCES', 'sampleAssetInstances', 'V5 Asset Instance array', sampleAssetInstances);
+    callSDK('UPSERT_ASSET_INSTANCES', { asset_instances: assets }, function () {
+      SiteViewSDK.upsertAssetInstances(assets);
+    });
+  } catch (error) {
+    if (error.message !== 'cancelled') console.warn(error);
+  }
+};
+
+Playground.deleteAssetInstancesPrompt = async function () {
+  try {
+    const value = await Playground.promptString('DELETE_ASSET_INSTANCES', 'asset instance ids (comma-separated)', '1001');
+    const ids = parseNumberList(value);
+    callSDK('DELETE_ASSET_INSTANCES', { asset_instance_ids: ids }, function () {
+      SiteViewSDK.deleteAssetInstances(ids);
+    });
+  } catch (error) {
+    if (error.message !== 'cancelled') console.warn(error);
+  }
+};
+
+Playground.clearAssetInstancesPrompt = async function () {
+  try {
+    const value = await Playground.promptString('CLEAR_ASSET_INSTANCES', 'level ids (comma-separated) or all', 'all');
+    const options = value.trim().toLowerCase() === 'all' ? { all: true } : { levelIds: parseNumberList(value) };
+    const args = options.all ? { all: true } : { level_ids: options.levelIds };
+    callSDK('CLEAR_ASSET_INSTANCES', args, function () {
+      SiteViewSDK.clearAssetInstances(options);
+    });
+  } catch (error) {
+    if (error.message !== 'cancelled') console.warn(error);
+  }
+};
+
+Playground.setActiveAssetInstancePrompt = async function () {
+  try {
+    const id = await Playground.promptNumber('SET_ACTIVE_ASSET_INSTANCE', 'asset instance id', '1001');
+    callSDK('SET_ACTIVE_ASSET_INSTANCE', { assetInstanceId: id }, function () {
+      SiteViewSDK.setActiveAssetInstance(id);
+    });
+  } catch (error) {
+    if (error.message !== 'cancelled') console.warn(error);
+  }
+};
+
+Playground.resetActiveAssetInstance = function () {
+  callSDK('RESET_ACTIVE_ASSET_INSTANCE', {}, function () {
+    SiteViewSDK.resetActiveAssetInstance();
+  });
+};
+
+Playground.setMarkerVisualType = function (target, type) {
+  callSDK('SET_MARKER_VISUAL_TYPE', { target: target, type: type }, function () {
+    SiteViewSDK.setMarkerVisualType(target, type);
+  });
+};
+
+Playground.setAssetFilterPrompt = async function () {
+  const result = await showPromptMultiple([
+    { name: 'mode', label: 'Mode (merge or replace)', defaultValue: 'merge' },
+    { name: 'statuses', label: 'Status groups (todo,in_progress,done)', defaultValue: 'todo,in_progress,done' },
+    { name: 'workareas', label: 'WorkArea IDs (comma-separated)', defaultValue: '101,102' }
+  ]);
+  if (!result) return;
+  try {
+    const statusGroups = result.statuses.split(',').map(function (item) {
+      return item.trim();
+    }).filter(Boolean);
+    const validStatuses = ['todo', 'in_progress', 'done'];
+    if (result.mode !== 'merge' && result.mode !== 'replace') throw new Error('Mode must be merge or replace');
+    if (statusGroups.some(function (status) { return !validStatuses.includes(status); })) throw new Error('Invalid status group');
+    const filter = {
+      mode: result.mode,
+      form_status: { status_groups: statusGroups },
+      asset_instance: { workarea_ids: parseNumberList(result.workareas) }
+    };
+    callSDK('SET_FILTER', filter, function () {
+      SiteViewSDK.setFilter(filter);
+    });
+  } catch (error) {
+    setOutputErrorMessage('SET_FILTER', error.message, result);
+  }
+};
+
+Playground.clearAssetFilter = function () {
+  const filter = {
+    mode: 'merge',
+    form_status: { status_groups: [] },
+    asset_instance: { workarea_ids: [] }
+  };
+  callSDK('SET_FILTER', filter, function () {
+    SiteViewSDK.setFilter(filter);
   });
 };
 

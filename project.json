@@ -5,40 +5,58 @@
   "projectType": "library",
   "tags": [],
   "targets": {
+    "install": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [],
+      "options": {
+        "command": "node tools/ensure-project-deps.mjs apps/sdk/siteview-sdk",
+        "cwd": "."
+      }
+    },
     "build": {
       "executor": "nx:run-commands",
       "options": {
         "command": "npx webpack --mode=production --node-env=production",
         "cwd": "apps/sdk/siteview-sdk"
-      }
+      },
+      "dependsOn": ["install"],
+      "outputs": ["{projectRoot}/dist"]
     },
     "build:dev": {
       "executor": "nx:run-commands",
       "options": {
         "command": "npx webpack --mode=development",
         "cwd": "apps/sdk/siteview-sdk"
-      }
+      },
+      "dependsOn": ["install"],
+      "outputs": ["{projectRoot}/dist"]
     },
     "serve": {
       "executor": "nx:run-commands",
       "options": {
         "command": "npx webpack serve --config ./webpack-dev.config.js",
         "cwd": "apps/sdk/siteview-sdk"
-      }
+      },
+      "dependsOn": ["install"],
+      "cache": false
     },
     "test": {
       "executor": "nx:run-commands",
       "options": {
         "command": "npx vitest run",
         "cwd": "apps/sdk/siteview-sdk"
-      }
+      },
+      "dependsOn": ["install"]
     },
     "test:e2e": {
       "executor": "nx:run-commands",
       "options": {
         "command": "npx playwright test",
         "cwd": "apps/sdk/siteview-sdk"
-      }
+      },
+      "dependsOn": ["install"],
+      "cache": false
     }
   }
 }

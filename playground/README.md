@@ -47,6 +47,11 @@
     - [Start Annotation Relocation](#start-annotation-relocation)
     - [Complete Annotation Relocation](#complete-annotation-relocation)
     - [Cancel Annotation Relocation](#cancel-annotation-relocation)
+  - [Form Status and Asset Instance](#form-status-and-asset-instance)
+    - [Load or Import Form Statuses](#load-or-import-form-statuses)
+    - [Set, Update, or Delete Asset Instances](#set-update-or-delete-asset-instances)
+    - [Focus an Asset Instance](#focus-an-asset-instance)
+    - [Filter by Status and WorkArea](#filter-by-status-and-workarea)
   - [Omninote](#omninote)
     - [Load Omninotes](#load-omninotes)
     - [Look At Omninote](#look-at-omninote)
@@ -59,6 +64,7 @@
     - [Set Opacity](#set-opacity)
     - [Set BIM Background Transparent](#set-bim-background-transparent)
     - [Set Float Map Visible](#set-float-map-visible)
+    - [Set Annotation Stand Visible](#set-annotation-stand-visible)
   - [Broadcast Events](#broadcast-events)
     - [Document Loaded](#document-loaded)
     - [Viewer Ready](#viewer-ready)
@@ -67,6 +73,8 @@
     - [Pano View Mode Changed](#pano-view-mode-changed)
     - [Active Annotation Changed](#active-annotation-changed)
     - [Active Annotation Reset](#active-annotation-reset)
+    - [Active Asset Instance Changed](#active-asset-instance-changed)
+    - [Active Asset Instance Reset](#active-asset-instance-reset)
     - [Annotation Relocation Started](#annotation-relocation-started)
     - [Annotation Relocation Position Picked](#annotation-relocation-position-picked)
     - [Annotation Relocation Ended](#annotation-relocation-ended)
@@ -712,7 +720,7 @@ Response
 
 ### Set Filter
 
-Set annotation filter parameters.
+Set document filter parameters. `mode: 'merge'` updates only supplied branches, while `mode: 'replace'` replaces the complete filter.
 
 ```js
 SiteViewSDK.setFilter(filterArgs);
@@ -720,7 +728,7 @@ SiteViewSDK.setFilter(filterArgs);
 
 | Property   | Type     | Description                         | Required |
 | ---------- | -------- | ----------------------------------- | -------- |
-| filterArgs | `Object` | Filter parameters (layerIds, etc.)  | true     |
+| filterArgs | `Object` | Filter parameters, including Form Status and Asset WorkArea | true |
 
 Response
 
@@ -827,6 +835,74 @@ Response
 
 ```js
 { annotationId: number }
+```
+
+## Form Status and Asset Instance
+
+The playground sidebar provides runnable UI controls for every operation below. The JSON dialogs contain editable V5 sample payloads.
+
+### Load or Import Form Statuses
+
+Use backend loading when Headless SiteView owns authentication, or import a V5 DTO array supplied by the host application. Both replace the current status catalog.
+
+```js
+await SiteViewSDK.loadFormStatuses();
+await SiteViewSDK.importFormStatuses([
+  { id: 1, name: 'Open', status_group: 'todo' },
+  { id: 2, name: 'Done', status_group: 'done' }
+]);
+await SiteViewSDK.clearFormStatuses();
+```
+
+### Set, Update, or Delete Asset Instances
+
+`setAssetInstances()` replaces one level's snapshot. `upsertAssetInstances()` adds or updates by ID without replacing the rest.
+
+```js
+const assets = [
+  {
+    id: 1001,
+    name: 'Pump',
+    level: { id: 10 },
+    form_status: { id: 1 },
+    workarea: { ids: [101, 102] }
+  }
+];
+
+await SiteViewSDK.setAssetInstances(10, assets);
+await SiteViewSDK.upsertAssetInstances(assets);
+await SiteViewSDK.deleteAssetInstances([1001]);
+await SiteViewSDK.clearAssetInstances({ levelIds: [10] });
+await SiteViewSDK.clearAssetInstances({ all: true });
+```
+
+Unknown WorkArea IDs are accepted as filter values and simply match no Asset or Annotation until data with those IDs is present.
+
+### Focus an Asset Instance
+
+```js
+await SiteViewSDK.setActiveAssetInstance(1001);
+await SiteViewSDK.resetActiveAssetInstance();
+```
+
+Focus changes are broadcast as `ACTIVE_ASSET_INSTANCE_CHANGED_RESPONSE`. Switching directly to another Asset emits only the changed event; `ACTIVE_ASSET_INSTANCE_RESET_RESPONSE` is emitted when the active Asset is actually cleared.
+
+### Filter by Status and WorkArea
+
+The filter is shared with Annotation filtering. Use merge mode to preserve branches that are not present in the request. Send an empty array to clear a specific filter branch.
+
+```js
+await SiteViewSDK.setFilter({
+  mode: 'merge',
+  form_status: { status_groups: ['todo', 'in_progress'] },
+  asset_instance: { workarea_ids: [101, 102] }
+});
+
+await SiteViewSDK.setFilter({
+  mode: 'merge',
+  form_status: { status_groups: [] },
+  asset_instance: { workarea_ids: [] }
+});
 ```
 
 ## Omninote
@@ -993,6 +1069,32 @@ Response
 { visible: boolean }
 ```
 
+### Set Annotation Stand Visible
+
+Show or hide the stand (the line from an annotation icon down to its anchor point) of all annotations in the pano view.
+
+- Display only. Annotation data, icon positions and anchor points do not change.
+- The default is visible. Hosts that never call this see no change.
+- The value stays applied for the viewer session: after annotation relocation, after more annotations load, and after level, capture, pano or viewer mode changes.
+- The value is not saved. Call it each time the viewer is opened.
+- Applies to annotations in the pano view (walk, overhead and fly modes). BIM view annotations and the stands of asset instances and OmniNotes are not affected.
+
+```js
+SiteViewSDK.setAnnotationStandVisible(visible);
+```
+
+| Property | Type      | Description  | Required |
+| -------- | --------- | ------------ | -------- |
+| visible  | `boolean` | Show or hide | true     |
+
+Response
+
+```js
+{ visible: boolean }
+```
+
+Errors: `ERROR_NO_ARGUMENT`, `ERROR_INVALID_ARGUMENT` (visible is not a boolean)
+
 ## Broadcast Events
 
 These events are dispatched from the Headless SiteView when state changes occur. Listen for them using `window.addEventListener('message', ...)`.
@@ -1070,6 +1172,23 @@ Emitted when the active annotation is cleared.
 | Property             | Type     | Description             |
 | -------------------- | -------- | ----------------------- |
 | previousAnnotationId | `number` | Previously active annotation ID |
+
+### Active Asset Instance Changed
+
+Emitted after SDK focus or direct Asset marker selection.
+
+| Property        | Type     | Description       |
+| --------------- | -------- | ----------------- |
+| assetInstanceId | `number` | Asset Instance ID |
+| levelId         | `number` | Asset level ID    |
+
+### Active Asset Instance Reset
+
+Emitted after SDK reset, or when the active Asset is removed or excluded by a filter.
+
+| Property                | Type     | Description                        |
+| ----------------------- | -------- | ---------------------------------- |
+| previousAssetInstanceId | `number` | Previously active Asset Instance ID |
 
 ### Annotation Relocation Started
 

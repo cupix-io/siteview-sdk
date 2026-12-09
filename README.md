@@ -5,6 +5,7 @@ CupixWorks Headless SiteView SDK enables third-party developers to embed the Hea
 - Query document data (levels, captures, panos, BIMs, annotations, etc.) after the SiteView is loaded.
 - Listen to events from the Headless SiteView (camera changes, pano transitions, annotation selection, etc.).
 - Execute actions and control Headless SiteView behaviors (navigation, camera, annotations, display).
+- Import, update, focus, and filter V5 Asset Instances by form status or WorkArea.
 
 # Getting Started
 
@@ -52,6 +53,16 @@ A different review key or expiration time requires a new signature. Keep `client
 The backend checks expiration and signature and applies the API Client owner's permissions.
 
 See [Playground README](https://github.com/cupix-io/siteview-sdk/blob/main/playground/README.md) for the full API reference.
+
+## Loading screen without the Cupix logo
+
+Add `hide_cupix_logo=1` to the viewer URL to hide the Cupix logo while the viewer loads:
+
+```javascript
+await SiteViewSDK.init('viewer', 'https://TEAM.cupix.works/hsv/KEY?hide_cupix_logo=1');
+```
+
+The boot logo is not shown and the loading screen uses a neutral spinner. It can be combined with other query parameters such as `use_sdk_auth=1`. Any value other than `1` keeps the default loading screen.
 
 # API Playground
 
@@ -138,4 +149,42 @@ SiteViewSDK.setAnnotationUserColor(annotationId, {
   foregroundColor: null,
   backgroundColor: null
 });
+
+// Annotation stand (the line under each icon). Session-only: call it each time the viewer opens.
+SiteViewSDK.setAnnotationStandVisible(false);
+
+// Form Status can come from the backend or from the host application.
+await SiteViewSDK.loadFormStatuses();
+await SiteViewSDK.importFormStatuses([
+  { id: 1, name: 'Open', status_group: 'todo' },
+  { id: 2, name: 'Done', status_group: 'done' }
+]);
+
+// Replace one level's authoritative Asset Instance snapshot.
+await SiteViewSDK.setAssetInstances(levelId, [
+  {
+    id: 1001,
+    name: 'Pump',
+    level: { id: levelId },
+    form_status: { id: 1 },
+    workarea: { ids: [101, 102] }
+  }
+]);
+
+// Merge Asset filters without removing unrelated document filters.
+await SiteViewSDK.setFilter({
+  mode: 'merge',
+  form_status: { status_groups: ['todo', 'in_progress'] },
+  asset_instance: { workarea_ids: [101] }
+});
+
+await SiteViewSDK.setActiveAssetInstance(1001);
+await SiteViewSDK.resetActiveAssetInstance();
+
+// Select the pin source independently for annotations and asset instances.
+// 'template' is the default. 'status' uses the linked Form Status marker.
+await SiteViewSDK.setMarkerVisualType('annotation', 'status');
+await SiteViewSDK.setMarkerVisualType('asset_instance', 'status');
 ```
+
+The playground sidebar includes runnable Form Status and Asset Instance controls for import/load/clear, set/upsert/delete, focus/reset, filters, and marker visual types.

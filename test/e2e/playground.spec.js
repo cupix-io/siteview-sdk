@@ -62,7 +62,7 @@ test.describe('SiteViewSDK 전역 객체', () => {
       'addAnnotationForm', 'setActiveAnnotation', 'resetActiveAnnotation', 'setFilter',
       'setAnnotationGroupAllVisibility', 'setAnnotationGroupVisibility',
       'loadAnnotation', 'loadAnnotations', 'loadAnnotationGroup', 'unloadAnnotations',
-      'setAnnotationUserColor',
+      'setAnnotationUserColor', 'setAnnotationStandVisible',
       'loadOmninotes', 'lookAtOmninote', 'unloadOmninotes',
       'enableRefplan', 'getRefplansOfLevel', 'setActiveRefplan',
       'setOpacity', 'setBimBackgroundTransparent', 'setFloatMapVisible'

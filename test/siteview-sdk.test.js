@@ -30,6 +30,7 @@ describe('OPERATION_TYPE', () => {
     'CHANGE_ACTIVE_VIEW',
     'CHANGE_PANO_VISIBILITY_MODE',
     'SET_PANO_RENDERING_MODE',
+    'SET_MARKER_VISUAL_TYPE',
     'GET_CAMERA_PARAMETERS',
     'SET_CAMERA_ROTATE',
     'SET_CAMERA_LOOKAT',
@@ -52,9 +53,19 @@ describe('OPERATION_TYPE', () => {
     'LOAD_ANNOTATION_GROUP',
     'UNLOAD_ANNOTATIONS',
     'SET_ANNOTATION_USER_COLOR',
+    'SET_ANNOTATION_STAND_VISIBLE',
     'START_ANNOTATION_RELOCATION',
     'COMPLETE_ANNOTATION_RELOCATION',
     'CANCEL_ANNOTATION_RELOCATION',
+    'LOAD_FORM_STATUSES',
+    'IMPORT_FORM_STATUSES',
+    'CLEAR_FORM_STATUSES',
+    'SET_ASSET_INSTANCES',
+    'CLEAR_ASSET_INSTANCES',
+    'UPSERT_ASSET_INSTANCES',
+    'DELETE_ASSET_INSTANCES',
+    'SET_ACTIVE_ASSET_INSTANCE',
+    'RESET_ACTIVE_ASSET_INSTANCE',
     'LOAD_OMNINOTES',
     'LOOK_AT_OMNINOTE',
     'SET_ACTIVE_OMNINOTE',
@@ -333,11 +344,16 @@ describe('SDK wrapper 함수 - sendToCupix 호출 검증', () => {
     expect(sendSpy).toHaveBeenCalledWith({ operationType: 'CANCEL_ANNOTATION_RELOCATION' });
   });
 
-  it('setFilter({status: "open"})는 filterArgs를 그대로 전달해야 한다', () => {
-    SiteViewSDK.setFilter({ status: 'open' });
+  it('setFilter()는 status와 workarea filter를 그대로 전달해야 한다', () => {
+    const filter = {
+      mode: 'merge',
+      form_status: { status_groups: ['todo'] },
+      asset_instance: { workarea_ids: [101] }
+    };
+    SiteViewSDK.setFilter(filter);
     expect(sendSpy).toHaveBeenCalledWith({
       operationType: 'SET_FILTER',
-      operationArgs: { status: 'open' }
+      operationArgs: filter
     });
   });
 
@@ -426,6 +442,97 @@ describe('SDK wrapper 함수 - sendToCupix 호출 검증', () => {
     expect(sendSpy).toHaveBeenCalledWith({
       operationType: 'SET_ANNOTATION_USER_COLOR',
       operationArgs: { annotationId: 42, foregroundColor: null, backgroundColor: null }
+    });
+  });
+
+  it.each([false, true])('setAnnotationStandVisible(%s)는 올바른 operationArgs를 전송해야 한다', (visible) => {
+    SiteViewSDK.setAnnotationStandVisible(visible);
+    expect(sendSpy).toHaveBeenCalledWith({
+      operationType: 'SET_ANNOTATION_STAND_VISIBLE',
+      operationArgs: { visible: visible }
+    });
+  });
+
+  // Form Status / Asset Instance
+  it('loadFormStatuses()는 LOAD_FORM_STATUSES를 전송해야 한다', () => {
+    SiteViewSDK.loadFormStatuses();
+    expect(sendSpy).toHaveBeenCalledWith({ operationType: 'LOAD_FORM_STATUSES' });
+  });
+
+  it('importFormStatuses()는 V5 배열을 snake_case argument로 전송해야 한다', () => {
+    const statuses = [{ id: 1, status_group: 'todo' }];
+    SiteViewSDK.importFormStatuses(statuses);
+    expect(sendSpy).toHaveBeenCalledWith({
+      operationType: 'IMPORT_FORM_STATUSES',
+      operationArgs: { form_statuses: statuses }
+    });
+  });
+
+  it('clearFormStatuses()는 CLEAR_FORM_STATUSES를 전송해야 한다', () => {
+    SiteViewSDK.clearFormStatuses();
+    expect(sendSpy).toHaveBeenCalledWith({ operationType: 'CLEAR_FORM_STATUSES' });
+  });
+
+  it('setAssetInstances()는 level snapshot을 snake_case arguments로 전송해야 한다', () => {
+    const assets = [{ id: 1001, level: { id: 10 } }];
+    SiteViewSDK.setAssetInstances(10, assets);
+    expect(sendSpy).toHaveBeenCalledWith({
+      operationType: 'SET_ASSET_INSTANCES',
+      operationArgs: { level_id: 10, asset_instances: assets }
+    });
+  });
+
+  it('clearAssetInstances()는 levelIds를 level_ids로 변환해야 한다', () => {
+    SiteViewSDK.clearAssetInstances({ levelIds: [10, 20] });
+    expect(sendSpy).toHaveBeenCalledWith({
+      operationType: 'CLEAR_ASSET_INSTANCES',
+      operationArgs: { level_ids: [10, 20] }
+    });
+  });
+
+  it('clearAssetInstances({all:true})는 전체 clear argument를 전송해야 한다', () => {
+    SiteViewSDK.clearAssetInstances({ all: true });
+    expect(sendSpy).toHaveBeenCalledWith({
+      operationType: 'CLEAR_ASSET_INSTANCES',
+      operationArgs: { all: true }
+    });
+  });
+
+  it('upsertAssetInstances()는 asset 배열을 전송해야 한다', () => {
+    const assets = [{ id: 1001 }];
+    SiteViewSDK.upsertAssetInstances(assets);
+    expect(sendSpy).toHaveBeenCalledWith({
+      operationType: 'UPSERT_ASSET_INSTANCES',
+      operationArgs: { asset_instances: assets }
+    });
+  });
+
+  it('deleteAssetInstances()는 ID 배열을 전송해야 한다', () => {
+    SiteViewSDK.deleteAssetInstances([1001, 1002]);
+    expect(sendSpy).toHaveBeenCalledWith({
+      operationType: 'DELETE_ASSET_INSTANCES',
+      operationArgs: { asset_instance_ids: [1001, 1002] }
+    });
+  });
+
+  it('setActiveAssetInstance()는 활성 Asset ID를 전송해야 한다', () => {
+    SiteViewSDK.setActiveAssetInstance(1001);
+    expect(sendSpy).toHaveBeenCalledWith({
+      operationType: 'SET_ACTIVE_ASSET_INSTANCE',
+      operationArgs: { assetInstanceId: 1001 }
+    });
+  });
+
+  it('resetActiveAssetInstance()는 RESET_ACTIVE_ASSET_INSTANCE를 전송해야 한다', () => {
+    SiteViewSDK.resetActiveAssetInstance();
+    expect(sendSpy).toHaveBeenCalledWith({ operationType: 'RESET_ACTIVE_ASSET_INSTANCE' });
+  });
+
+  it('setMarkerVisualType()은 marker 대상과 type을 전송해야 한다', () => {
+    SiteViewSDK.setMarkerVisualType('asset_instance', 'status');
+    expect(sendSpy).toHaveBeenCalledWith({
+      operationType: 'SET_MARKER_VISUAL_TYPE',
+      operationArgs: { target: 'asset_instance', type: 'status' }
     });
   });
 
